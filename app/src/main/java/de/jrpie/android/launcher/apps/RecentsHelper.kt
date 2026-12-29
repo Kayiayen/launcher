@@ -17,6 +17,7 @@ import de.jrpie.android.launcher.BuildConfig
 import de.jrpie.android.launcher.LOG_TAG
 import de.jrpie.android.launcher.R
 import de.jrpie.android.launcher.preferences.LauncherPreferences
+import de.jrpie.android.launcher.shizuku.RecentsShizuku
 import java.util.concurrent.TimeUnit
 
 /**
@@ -80,6 +81,17 @@ object RecentsHelper {
      */
     fun grantUsageAccess(context: Context): Boolean {
         if (isUsageAccessGranted(context)) {
+            return true
+        }
+        /* try Shizuku / Sui first: no superuser prompt, then fall back to su */
+        if (RecentsShizuku.runCommand(
+                arrayOf(
+                    "appops", "set", BuildConfig.APPLICATION_ID,
+                    "GET_USAGE_STATS", "allow"
+                )
+            ) != null
+            && isUsageAccessGranted(context)
+        ) {
             return true
         }
         try {
@@ -198,6 +210,16 @@ object RecentsHelper {
         Regex("""(?:realActivity|topActivity|baseActivity)=ComponentInfo\{([^/\s{}]+)/([^{}\s]+)\}""")
     private val cmpRegex = Regex("""cmp=ComponentInfo\{([^/\s{}]+)/([^{}\s]+)\}""")
     private val userIdRegex = Regex("""\bU(?:serId)?=(\d+)""")
+
+    /**
+     * Run `dumpsys <args>` through Shizuku / Sui.
+     *
+     * @return the output, or null if Shizuku / Sui is unavailable or denied.
+     */
+    private fun runShizukuDumpsys(args: String): String? {
+        return RecentsShizuku.runCommand(arrayOf("dumpsys", *args.split(" ").toTypedArray()))
+            ?.takeIf { it.isNotEmpty() }
+    }
 
     /**
      * Run `su -c dumpsys <args>` and return its output.
@@ -320,7 +342,10 @@ object RecentsHelper {
         context: Context,
         apps: List<AbstractDetailedAppInfo>
     ): List<RecentEntry>? {
-        val dump = runSuDumpsys("activity recents")
+        /* prefer Shizuku / Sui (no superuser prompt per use), fall back to su */
+        val dump = runShizukuDumpsys("activity recents")
+            ?: runShizukuDumpsys("activity activities")
+            ?: runSuDumpsys("activity recents")
             ?: runSuDumpsys("activity activities")
             ?: return null
         val parsedTasks = parseRecentTasks(dump)
