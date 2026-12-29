@@ -297,6 +297,8 @@
     <string name="recents_empty">Nothing here yet.\nApps you use will show up here.</string>
     <string name="recents_usage_access_required">To display recently used apps, µLauncher needs access to app usage data.</string>
     <string name="recents_grant_usage_access">Grant usage access</string>
+    <string name="recents_shizuku_required">µLauncher can use Shizuku / Sui to show recent windows. Grant access to continue.</string>
+    <string name="recents_grant_shizuku">Grant Shizuku access</string>
     <string name="toast_usage_access_failed">Unable to open the usage access settings.</string>
     <string name="list_other_nop">Do Nothing</string>
     <string name="list_other_lock_screen">Lock Screen</string>
