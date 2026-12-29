@@ -1,4 +1,5 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
 
 
 
@@ -157,6 +158,11 @@
 
     <style name="fontSerif" tools:keep="@style/fontSerif">
         <item name="fontFamily">serif</item>
+    </style>
+
+    <style name="fontCustom">
+        <!-- The imported custom font (Font.CUSTOM) is applied programmatically,
+             see wrapLayoutInflaterForCustomFont() and applyCustomFontToViewTree(). -->
     </style>
 
     <style name="PopupMenuCustom" parent="@android:style/Widget.PopupMenu" tools:keep="@style/PopupMenuCustom">

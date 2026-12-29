@@ -145,8 +145,14 @@
 
     <string name="settings_theme_font">Font</string>
 
+    <string name="settings_theme_import_font">Import custom font</string>
+    <string name="settings_theme_import_font_summary">Use any font file (.ttf / .otf) installed on this device.</string>
+    <string name="toast_custom_font_imported">Custom font imported and applied.</string>
+    <string name="toast_custom_font_import_failed">Unable to import the font file.</string>
+
     <!-- names for @array/settings_theme_font_values -->
     <string name="settings_theme_font_item_hack" translatable="false">Hack</string>
+    <string name="settings_theme_font_item_custom" translatable="false">Custom</string>
     <string name="settings_theme_font_item_system_default">System default</string>
     <string name="settings_theme_font_item_sans_serif">Sans serif</string>
     <string name="settings_theme_font_item_serif">Serif</string>
@@ -286,6 +292,12 @@
     <string name="list_other_track_play_pause">Music: Play / Pause</string>
     <string name="list_other_expand_notifications_panel">Expand Notifications Panel</string>
     <string name="list_other_recent_apps">Recent Apps</string>
+    <string name="list_other_recents">Recents</string>
+    <string name="recents_title">Recent apps</string>
+    <string name="recents_empty">Nothing here yet.\nApps you use will show up here.</string>
+    <string name="recents_usage_access_required">To display recently used apps, µLauncher needs access to app usage data.</string>
+    <string name="recents_grant_usage_access">Grant usage access</string>
+    <string name="toast_usage_access_failed">Unable to open the usage access settings.</string>
     <string name="list_other_nop">Do Nothing</string>
     <string name="list_other_lock_screen">Lock Screen</string>
     <string name="list_other_torch">Toggle Torch</string>
