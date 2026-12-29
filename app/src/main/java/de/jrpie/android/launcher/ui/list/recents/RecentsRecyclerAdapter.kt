@@ -1,6 +1,5 @@
 package de.jrpie.android.launcher.ui.list.recents
 
-import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,19 +8,20 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.RecyclerView
 import de.jrpie.android.launcher.R
-import de.jrpie.android.launcher.apps.AbstractDetailedAppInfo
+import de.jrpie.android.launcher.apps.AppInfo
+import de.jrpie.android.launcher.apps.RecentsHelper
 import de.jrpie.android.launcher.preferences.LauncherPreferences
 import de.jrpie.android.launcher.ui.list.apps.AppContextMenu
 import de.jrpie.android.launcher.ui.transformMonochrome
 
 /**
- * A [RecyclerView] adapter showing the list of recently used apps,
+ * A [RecyclerView] adapter showing the list of recent windows / apps,
  * cf. [de.jrpie.android.launcher.ui.list.apps.AppsRecyclerAdapter].
  */
 class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
     RecyclerView.Adapter<RecentsRecyclerAdapter.ViewHolder>() {
 
-    private var apps: List<AbstractDetailedAppInfo> = emptyList()
+    private var entries: List<RecentsHelper.RecentEntry> = emptyList()
 
     private val colorTheme = LauncherPreferences.theme().colorTheme()
     private val grayscale = colorTheme.monochromeIcons()
@@ -29,14 +29,14 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView),
         View.OnClickListener {
         var textView: TextView = itemView.findViewById(R.id.list_apps_row_name)
+        var secondaryView: TextView = itemView.findViewById(R.id.list_recents_row_secondary)
         var img: ImageView = itemView.findViewById(R.id.list_apps_row_icon)
 
         override fun onClick(v: View) {
-            val app = apps.getOrNull(bindingAdapterPosition) ?: return
-            val rect = Rect()
-            img.getGlobalVisibleRect(rect)
-            app.getAction().invoke(activity, rect)
-            activity.finish()
+            val entry = entries.getOrNull(bindingAdapterPosition) ?: return
+            if (RecentsHelper.launchRecentsEntry(activity, entry)) {
+                activity.finish()
+            }
         }
 
         init {
@@ -45,13 +45,19 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
     }
 
     override fun onBindViewHolder(viewHolder: ViewHolder, i: Int) {
-        val app = apps[i]
+        val entry = entries[i]
+        val app = entry.appInfo
 
         val appIcon = app.getIcon(activity)
         viewHolder.img.transformMonochrome(grayscale, colorTheme)
         viewHolder.img.setImageDrawable(appIcon?.constantState?.newDrawable() ?: appIcon)
 
         viewHolder.textView.text = app.getCustomLabel(activity)
+
+        val secondary = secondaryLabel(i)
+        viewHolder.secondaryView.text = secondary
+        viewHolder.secondaryView.visibility =
+            if (secondary == null) View.GONE else View.VISIBLE
 
         viewHolder.textView.setOnLongClickListener {
             AppContextMenu(app, activity).show(viewHolder.textView)
@@ -63,18 +69,40 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
         }
     }
 
+    /**
+     * A short label identifying the window, e.g. the name of the activity.
+     * Hidden for the main activity of an app.
+     */
+    private fun secondaryLabel(position: Int): String? {
+        val entry = entries[position]
+        val className = entry.className ?: return null
+        val mainActivity = (entry.appInfo.getRawInfo() as? AppInfo)?.activityName
+        if (className == mainActivity) {
+            return null
+        }
+        val base = className.substringAfterLast('.')
+        /* distinguish multiple windows of the same app (e.g. freeform windows) */
+        val duplicates =
+            entries.count { it.packageName == entry.packageName && it.className == className }
+        return if (duplicates > 1 && entry.taskId != null) {
+            "$base · task ${entry.taskId}"
+        } else {
+            base
+        }
+    }
+
     override fun getItemCount(): Int {
-        return apps.size
+        return entries.size
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
-        val view: View = inflater.inflate(R.layout.list_apps_row, parent, false)
+        val view: View = inflater.inflate(R.layout.list_recents_row, parent, false)
         return ViewHolder(view)
     }
 
-    fun setApps(apps: List<AbstractDetailedAppInfo>) {
-        this.apps = apps
+    fun setEntries(entries: List<RecentsHelper.RecentEntry>) {
+        this.entries = entries
         notifyDataSetChanged()
     }
 }
