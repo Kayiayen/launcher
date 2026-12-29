@@ -34,6 +34,7 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
                     this@HomeActivity,
                     LauncherPreferences.widgets().widgets()
                 )
+                applyCustomFontToViewTree(binding.root)
             }
 
         }
@@ -46,6 +47,8 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
         binding = ActivityHomeBinding.inflate(layoutInflater)
 
         setContentView(binding.root)
+
+        applyCustomFontToViewTree(binding.root)
 
         binding.buttonFallbackSettings.setOnClickListener {
             LauncherAction.SETTINGS.invoke(this)
@@ -75,7 +78,7 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
     }
 
     private fun updateSettingsFallbackButtonVisibility() {
-        // If µLauncher settings can not be reached from any action bound to an enabled gesture,
+        // If μLauncher settings can not be reached from any action bound to an enabled gesture,
         // show the fallback button.
         binding.buttonFallbackSettings.visibility = if (
             !Gesture.entries.any { g ->
@@ -110,6 +113,8 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
             this@HomeActivity,
             LauncherPreferences.widgets().widgets()
         )
+
+        applyCustomFontToViewTree(binding.root)
 
         (application as Application).appWidgetHost.startListening()
     }

@@ -148,12 +148,23 @@ interface UIObject {
 abstract class UIObjectActivity : AppCompatActivity(), UIObject {
     override fun onCreate(savedInstanceState: Bundle?) {
         super<AppCompatActivity>.onCreate(savedInstanceState)
+        /* must be called after super.onCreate() (AppCompat installs its own view factory there)
+           and before any inflation happens */
+        wrapLayoutInflaterForCustomFont(layoutInflater)
         super<UIObject>.onCreate()
+    }
+
+    override fun onContentChanged() {
+        super.onContentChanged()
+        applyCustomFontToViewTree(window.decorView)
     }
 
     override fun onStart() {
         super<AppCompatActivity>.onStart()
         super<UIObject>.onStart()
+        /* views created outside of onCreate (e.g. by fragments) may not have been
+           reached by the view factory */
+        applyCustomFontToViewTree(window.decorView)
     }
 
     override fun getTheme(): Resources.Theme? {

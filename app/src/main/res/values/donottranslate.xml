@@ -124,6 +124,7 @@
         <item>SERIF</item>
         <item>MONOSPACE</item>
         <item>SERIF_MONOSPACE</item>
+        <item>CUSTOM</item>
     </string-array>
 
     <!-- names for @array/settings_theme_font_values -->
@@ -134,7 +135,9 @@
         <item>@string/settings_theme_font_item_serif</item>
         <item>@string/settings_theme_font_item_monospace</item>
         <item>@string/settings_theme_font_item_serif_monospace</item>
+        <item>@string/settings_theme_font_item_custom</item>
     </string-array>
+    <string name="settings_theme_import_font_key" translatable="false">theme.import_font</string>
     <string name="settings_theme_icon_pack_key" translatable="false">theme.icon_pack</string>
     <string name="settings_theme_monochrome_icons_key" translatable="false">theme.monochrome_icons</string>
     <string name="settings_theme_animations_key" translatable="false">theme.animations</string>
