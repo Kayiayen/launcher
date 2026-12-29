@@ -1,5 +1,6 @@
 package de.jrpie.android.launcher.ui.list
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.View
 import androidx.lifecycle.lifecycleScope
@@ -8,11 +9,13 @@ import de.jrpie.android.launcher.Application
 import de.jrpie.android.launcher.R
 import de.jrpie.android.launcher.apps.RecentsHelper
 import de.jrpie.android.launcher.databinding.ActivityRecentsBinding
+import de.jrpie.android.launcher.shizuku.RecentsShizuku
 import de.jrpie.android.launcher.ui.UIObjectActivity
 import de.jrpie.android.launcher.ui.list.recents.RecentsRecyclerAdapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
 
 /**
  * The [RecentsActivity] shows a list of recent windows / apps, similar to the recents screen
@@ -28,6 +31,20 @@ class RecentsActivity : UIObjectActivity() {
 
     private var recents: RecentsHelper.RecentsResult? = null
 
+    /* what the currently visible grant button does */
+    private enum class GrantMode { SHIZUKU, USAGE_ACCESS }
+    private var grantMode: GrantMode = GrantMode.USAGE_ACCESS
+
+    /* the permission is granted once via Shizuku / Sui, refresh when that happens */
+    private val shizukuPermissionListener =
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == RecentsShizuku.REQUEST_CODE &&
+                grantResult == PackageManager.PERMISSION_GRANTED
+            ) {
+                refresh()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -40,12 +57,19 @@ class RecentsActivity : UIObjectActivity() {
         binding.recentsRview.layoutManager = LinearLayoutManager(this)
         binding.recentsRview.adapter = recyclerAdapter
 
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+
         /* icons and labels may still be loading when the recents are queried */
         (applicationContext as Application).apps.observe(this) {
             if (recents != null) {
                 render()
             }
         }
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -77,9 +101,18 @@ class RecentsActivity : UIObjectActivity() {
         binding.recentsRview.visibility = View.GONE
         binding.recentsMessage.visibility = View.VISIBLE
         if (!result.usageAccessGranted && !result.usedRootTasks) {
-            /* without root and without usage access, no recents can be determined at all */
+            /* without a privileged task list and without usage access,
+               no recents can be determined at all */
             binding.recentsGrant.visibility = View.VISIBLE
-            binding.recentsMessage.setText(R.string.recents_usage_access_required)
+            if (RecentsShizuku.isShizukuAvailable() && !RecentsShizuku.isPermissionGranted()) {
+                grantMode = GrantMode.SHIZUKU
+                binding.recentsMessage.setText(R.string.recents_shizuku_required)
+                binding.recentsGrant.setText(R.string.recents_grant_shizuku)
+            } else {
+                grantMode = GrantMode.USAGE_ACCESS
+                binding.recentsMessage.setText(R.string.recents_usage_access_required)
+                binding.recentsGrant.setText(R.string.recents_grant_usage_access)
+            }
         } else {
             binding.recentsGrant.visibility = View.GONE
             binding.recentsMessage.setText(R.string.recents_empty)
@@ -88,16 +121,23 @@ class RecentsActivity : UIObjectActivity() {
 
     override fun setOnClicks() {
         binding.recentsGrant.setOnClickListener {
-            /* run on a background thread, granting may involve a su call
-               which can block while a superuser prompt is shown */
-            binding.recentsGrant.isEnabled = false
-            lifecycleScope.launch(Dispatchers.IO) {
-                val granted = RecentsHelper.grantUsageAccess(this@RecentsActivity)
-                withContext(Dispatchers.Main) {
-                    binding.recentsGrant.isEnabled = true
-                    if (granted) {
-                        refresh()
-                    }
+            when (grantMode) {
+                GrantMode.SHIZUKU -> RecentsShizuku.requestPermission()
+                GrantMode.USAGE_ACCESS -> grantUsageAccess()
+            }
+        }
+    }
+
+    private fun grantUsageAccess() {
+        /* run on a background thread, granting may involve a su call
+           which can block while a superuser prompt is shown */
+        binding.recentsGrant.isEnabled = false
+        lifecycleScope.launch(Dispatchers.IO) {
+            val granted = RecentsHelper.grantUsageAccess(this@RecentsActivity)
+            withContext(Dispatchers.Main) {
+                binding.recentsGrant.isEnabled = true
+                if (granted) {
+                    refresh()
                 }
             }
         }
