@@ -23,6 +23,9 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
 
     private var entries: List<RecentsHelper.RecentEntry> = emptyList()
 
+    /* true while a click is being processed, prevents launching twice */
+    private var launching = false
+
     private val colorTheme = LauncherPreferences.theme().colorTheme()
     private val grayscale = colorTheme.monochromeIcons()
 
@@ -32,10 +35,20 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
         var secondaryView: TextView = itemView.findViewById(R.id.list_recents_row_secondary)
         var img: ImageView = itemView.findViewById(R.id.list_apps_row_icon)
 
+        /* the entry is stored at bind time, resolving it by position at click time
+           is unreliable while the list is being updated */
+        var entry: RecentsHelper.RecentEntry? = null
+
         override fun onClick(v: View) {
-            val entry = entries.getOrNull(bindingAdapterPosition) ?: return
-            if (RecentsHelper.launchRecentsEntry(activity, entry)) {
+            val currentEntry = entry ?: return
+            if (launching) {
+                return
+            }
+            launching = true
+            if (RecentsHelper.launchRecentsEntry(activity, currentEntry)) {
                 activity.finish()
+            } else {
+                launching = false
             }
         }
 
@@ -46,6 +59,7 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
 
     override fun onBindViewHolder(viewHolder: ViewHolder, i: Int) {
         val entry = entries[i]
+        viewHolder.entry = entry
         val app = entry.appInfo
 
         val appIcon = app.getIcon(activity)
@@ -102,6 +116,10 @@ class RecentsRecyclerAdapter(val activity: AppCompatActivity) :
     }
 
     fun setEntries(entries: List<RecentsHelper.RecentEntry>) {
+        if (this.entries == entries) {
+            /* nothing changed, do not interrupt ongoing interactions */
+            return
+        }
         this.entries = entries
         notifyDataSetChanged()
     }

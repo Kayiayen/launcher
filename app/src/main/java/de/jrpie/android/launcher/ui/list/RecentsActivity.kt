@@ -88,8 +88,17 @@ class RecentsActivity : UIObjectActivity() {
 
     override fun setOnClicks() {
         binding.recentsGrant.setOnClickListener {
-            if (RecentsHelper.grantUsageAccess(this)) {
-                refresh()
+            /* run on a background thread, granting may involve a su call
+               which can block while a superuser prompt is shown */
+            binding.recentsGrant.isEnabled = false
+            lifecycleScope.launch(Dispatchers.IO) {
+                val granted = RecentsHelper.grantUsageAccess(this@RecentsActivity)
+                withContext(Dispatchers.Main) {
+                    binding.recentsGrant.isEnabled = true
+                    if (granted) {
+                        refresh()
+                    }
+                }
             }
         }
     }
