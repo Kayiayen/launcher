@@ -44,7 +44,8 @@ object RecentsHelper {
     private const val DUMPSYS_TIMEOUT_MS = 4000L
     private const val DUMPSYS_MAX_LENGTH = 2_000_000
 
-    class RecentEntry(
+    /* data class, so that the adapter can skip notifications for unchanged entries */
+    data class RecentEntry(
         val appInfo: AbstractDetailedAppInfo,
         val packageName: String,
         /* the activity / window, null if unknown */
@@ -88,8 +89,10 @@ object RecentsHelper {
                     "appops set ${BuildConfig.APPLICATION_ID} GET_USAGE_STATS allow"
                 )
             )
-            process.waitFor()
-            process.destroy()
+            /* do not block forever, e.g. while a superuser confirmation prompt is shown */
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroy()
+            }
         } catch (e: Exception) {
             Log.w(LOG_TAG, "unable to grant usage access using root", e)
         }
