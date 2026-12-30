@@ -21,6 +21,7 @@ import de.jrpie.android.launcher.apps.togglePrivateSpaceLock
 import de.jrpie.android.launcher.preferences.LauncherPreferences
 import de.jrpie.android.launcher.ui.list.AbstractListActivity
 import de.jrpie.android.launcher.ui.list.AppListActivity
+import de.jrpie.android.launcher.ui.list.RecentsActivity
 import de.jrpie.android.launcher.ui.settings.SettingsActivity
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -73,6 +74,12 @@ enum class LauncherAction(
         available = { _ ->
             isPrivateSpaceSupported()
         }
+    ),
+    RECENTS(
+        "recents",
+        R.string.list_other_recents,
+        R.drawable.baseline_history_24,
+        ::openRecents
     ),
     TOGGLE_PRIVATE_SPACE_LOCK(
         "toggle_private_space_lock",
@@ -291,6 +298,10 @@ private fun launchOtherLauncher(context: Context) {
 
 private fun openSettings(context: Context) {
     context.startActivity(Intent(context, SettingsActivity::class.java))
+}
+
+private fun openRecents(context: Context) {
+    context.startActivity(Intent(context, RecentsActivity::class.java))
 }
 
 fun openAppsList(

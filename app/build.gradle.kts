@@ -140,6 +140,8 @@ dependencies {
     implementation(libs.google.material)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.jonahbauer.android.preference.annotations)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     annotationProcessor(libs.jonahbauer.android.preference.annotations)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)

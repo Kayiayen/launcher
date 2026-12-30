@@ -3,12 +3,16 @@ package de.jrpie.android.launcher.ui.settings.launcher
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -23,10 +27,14 @@ import de.jrpie.android.launcher.icons.IconPackHandle
 import de.jrpie.android.launcher.icons.loadIconPacks
 import de.jrpie.android.launcher.preferences.LauncherPreferences
 import de.jrpie.android.launcher.preferences.theme.ColorTheme
+import de.jrpie.android.launcher.preferences.theme.Font
 import de.jrpie.android.launcher.setDefaultHomeScreen
 import de.jrpie.android.launcher.ui.styledAlertDialogBuilder
 import de.jrpie.android.launcher.ui.widgets.manage.ManageWidgetPanelsActivity
 import de.jrpie.android.launcher.ui.widgets.manage.ManageWidgetsActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /**
@@ -35,6 +43,57 @@ import de.jrpie.android.launcher.ui.widgets.manage.ManageWidgetsActivity
  * It is used to change themes, select wallpapers ... theme related stuff
  */
 class SettingsFragmentLauncher : PreferenceFragmentCompat() {
+
+    private val fontMimeTypes = arrayOf(
+        "application/x-font-ttf",
+        "application/x-font-otf",
+        "application/x-font-sfnt",
+        "application/x-font-truetype",
+        "application/font-sfnt",
+        "application/vnd.ms-opentype",
+        "font/ttf",
+        "font/otf",
+        "font/collection",
+        "application/octet-stream"
+    )
+
+    private val importFontLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        uri?.let { importCustomFont(it) }
+    }
+
+    private fun importCustomFont(uri: Uri) {
+        val context = requireContext()
+        lifecycleScope.launch(Dispatchers.IO) {
+            val success = try {
+                val file = Font.customFontFile(context)
+                file.parentFile?.mkdirs()
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                } != null
+            } catch (_: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main) {
+                if (success) {
+                    Toast.makeText(
+                        context,
+                        R.string.toast_custom_font_imported,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    /* applying the font triggers recreation of all activities */
+                    LauncherPreferences.theme().font(Font.CUSTOM)
+                } else {
+                    Toast.makeText(
+                        context,
+                        R.string.toast_custom_font_import_failed,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
 
     // TODO: move
     inner class IconPackRecyclerAdapter(
@@ -206,6 +265,14 @@ class SettingsFragmentLauncher : PreferenceFragmentCompat() {
                 .map { x -> x.getLabel(requireContext()) }.toTypedArray()
             entryValues = ColorTheme.entries.filter { x -> x.isAvailable() }
                 .map { x -> x.name }.toTypedArray()
+        }
+
+        val importFont = findPreference<androidx.preference.Preference>(
+            getString(R.string.settings_theme_import_font_key)
+        )
+        importFont?.setOnPreferenceClickListener {
+            importFontLauncher.launch(fontMimeTypes)
+            true
         }
 
 

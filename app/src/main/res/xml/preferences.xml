@@ -29,6 +29,11 @@
             android:defaultValue="HACK"
             app:useSimpleSummaryProvider="true" />
 
+        <Preference
+            android:key="@string/settings_theme_import_font_key"
+            android:title="@string/settings_theme_import_font"
+            android:summary="@string/settings_theme_import_font_summary" />
+
         <SwitchPreference
             android:key="@string/settings_theme_text_shadow_key"
             android:title="@string/settings_theme_text_shadow"

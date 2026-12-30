@@ -159,6 +159,11 @@
         <item name="fontFamily">serif</item>
     </style>
 
+    <style name="fontCustom">
+        <!-- The imported custom font (Font.CUSTOM) is applied programmatically,
+             see wrapLayoutInflaterForCustomFont() and applyCustomFontToViewTree(). -->
+    </style>
+
     <style name="PopupMenuCustom" parent="@android:style/Widget.PopupMenu" tools:keep="@style/PopupMenuCustom">
         <item name="android:popupBackground">?attr/cardBackgroundColor</item>
         <item name="android:popupElevation">8dp</item>

@@ -34,6 +34,7 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
                     this@HomeActivity,
                     LauncherPreferences.widgets().widgets()
                 )
+                applyCustomFontToViewTree(binding.root)
             }
 
         }
@@ -46,6 +47,8 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
         binding = ActivityHomeBinding.inflate(layoutInflater)
 
         setContentView(binding.root)
+
+        applyCustomFontToViewTree(binding.root)
 
         binding.buttonFallbackSettings.setOnClickListener {
             LauncherAction.SETTINGS.invoke(this)
@@ -110,6 +113,8 @@ class HomeActivity : UIObject, LauncherGestureActivity() {
             this@HomeActivity,
             LauncherPreferences.widgets().widgets()
         )
+
+        applyCustomFontToViewTree(binding.root)
 
         (application as Application).appWidgetHost.startListening()
     }
